@@ -1,0 +1,51 @@
+# 이 워크플로우의 이름 (Actions 탭에 이 이름으로 표시됨)
+name: PR 자동 리뷰
+
+# 언제 이 워크플로우를 실행할지 정하는 부분
+on:
+  pull_request:
+    # opened: PR이 새로 열릴 때
+    # synchronize: 열린 PR에 새 커밋이 추가될 때
+    types: [opened, synchronize]
+
+# 실제로 할 작업들
+jobs:
+  review:
+    # GitHub이 빌려주는 리눅스 서버에서 실행
+    runs-on: ubuntu-latest
+
+    # 이 작업에 부여할 권한
+    permissions:
+      pull-requests: write  # PR에 코멘트 달기 위해 필요
+      contents: read        # 코드 읽기 위해 필요
+
+    # 순서대로 실행되는 단계들
+    steps:
+      # 1) 레포 코드를 서버로 내려받기
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      # 2) Node.js 설치 (버전 22)
+      - name: Node.js 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # 3) package.json에 적힌 라이브러리 설치
+      #    npm ci는 npm install의 CI(자동화)용 버전 - 더 빠르고 정확함
+      - name: 의존성 설치
+        run: npm ci
+
+      # 4) 봇 실행 (npm run review = tsx src/main.ts)
+      - name: 리뷰 실행
+        env:
+          # 아까 Secrets 금고에 넣은 Claude API 키를 꺼내옴
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # GitHub이 자동으로 제공하는 임시 토큰 (우리가 등록 안 해도 됨)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 아래 3개는 GitHub이 현재 PR 정보를 자동으로 채워줌
+          # main.ts가 process.env로 읽는 값들
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: npm run review

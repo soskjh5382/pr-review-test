@@ -1,9 +1,16 @@
 import { getPullRequestDiff, postComment } from "./github.js";
 import { reviewDiff } from "./review.js";
 
-const OWNER = "soskjh5382";
-const REPO = "pr-review-test";
-const PR_NUMBER = 1;
+// GitHub Actions가 넘겨주는 환경변수에서 읽기
+const OWNER = process.env.REPO_OWNER!;
+const REPO = process.env.REPO_NAME!;
+const PR_NUMBER = Number(process.env.PR_NUMBER!);
+
+// 값이 없으면 바로 에러 (로컬에서 실수로 돌릴 때 대비)
+if (!OWNER || !REPO || !PR_NUMBER) {
+    console.error("환경변수 REPO_OWNER, REPO_NAME, PR_NUMBER가 필요합니다.");
+    process.exit(1);
+}
 
 async function main() {
     console.log(`PR #${PR_NUMBER} 리뷰 시작...\n`);
