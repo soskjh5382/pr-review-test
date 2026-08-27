@@ -7,3 +7,5 @@ export async function deletePost(postId) {
   const res = await fetch("/api/posts/" + postId, { method: "DELETE" });
   return res.json();
 }
+
+//리뷰테스트
